@@ -2,64 +2,60 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>🎹 十二平均律 · 三角钢琴演示</title>
+<title>🎹 钢琴机械原理 · Piano Action Mechanism</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: -apple-system, "Segoe UI", sans-serif; background: #fafafa; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 40px 20px; }
-  h1 { font-size: 28px; margin-bottom: 8px; letter-spacing: -0.5px; }
-  .subtitle { color: #888; font-size: 14px; margin-bottom: 30px; }
-  .card { background: #fff; border-radius: 16px; box-shadow: 0 2px 20px rgba(0,0,0,0.06); overflow: hidden; max-width: 900px; width: 100%; margin-bottom: 24px; }
-  .card-header { padding: 20px 24px; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; gap: 12px; }
-  .card-header .icon { font-size: 32px; }
-  .card-header h2 { font-size: 18px; font-weight: 600; }
-  .card-header .badge { font-size: 11px; background: #e3f2fd; color: #1565c0; padding: 3px 8px; border-radius: 4px; font-weight: 500; }
-  video { width: 100%; display: block; background: #000; }
-  .card-body { padding: 20px 24px; }
-  .card-body p { color: #555; line-height: 1.7; font-size: 14px; }
+  h1 { font-size: 26px; margin-bottom: 6px; letter-spacing: -0.5px; }
+  .subtitle { color: #888; font-size: 13px; margin-bottom: 28px; }
+  .card { background: #fff; border-radius: 14px; box-shadow: 0 2px 20px rgba(0,0,0,0.06); overflow: hidden; max-width: 900px; width: 100%; margin-bottom: 20px; }
+  .card-header { padding: 16px 20px; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; gap: 10px; }
+  .card-header .icon { font-size: 28px; }
+  .card-header h2 { font-size: 16px; font-weight: 600; }
+  .card-header .badge { font-size: 10px; background: #e3f2fd; color: #1565c0; padding: 3px 8px; border-radius: 4px; font-weight: 500; }
+  .card-body { padding: 16px 20px; }
+  .card-body p { color: #555; line-height: 1.7; font-size: 13px; }
   .card-body a { color: #1565c0; text-decoration: none; }
   .card-body a:hover { text-decoration: underline; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 900px; width: 100%; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 900px; width: 100%; }
   @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
-  .btn { display: inline-block; padding: 10px 20px; background: #1565c0; color: #fff; border-radius: 8px; text-decoration: none; font-size: 14px; font-weight: 500; margin-top: 12px; }
+  .btn { display: inline-block; padding: 9px 18px; background: #1565c0; color: #fff; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 500; margin-top: 10px; }
   .btn:hover { background: #0d47a1; }
-  .model-credit { font-size: 11px; color: #aaa; margin-top: 8px; }
+  .model-credit { font-size: 10px; color: #aaa; margin-top: 6px; }
 </style>
 </head>
 <body>
-  <h1>🎹 十二平均律 · 三角钢琴</h1>
-  <p class="subtitle">3D Interactive Demo · Grab3D CC0 Model · 29K Triangles</p>
+  <h1>🎹 钢琴机械原理 · Piano Action</h1>
+  <p class="subtitle">击弦机结构演示 · 十二平均律可视化</p>
 
   <div class="card">
     <div class="card-header">
-      <span class="icon">🎬</span>
+      <span class="icon">⚙️</span>
       <div>
-        <h2>完整配音视频</h2>
-        <span class="badge">21s · 含音频</span>
+        <h2>交互式机械原理演示</h2>
+        <span class="badge">Three.js · 可交互</span>
       </div>
     </div>
-    <video controls preload="metadata" poster="">
-      <source src="piano-final.mp4" type="video/mp4">
-    </video>
     <div class="card-body">
-      <p>自动巡游影片，展示三角钢琴开盖状态与十二平均律公式。<br>
-      <a href="piano-final.mp4" download>⬇ 下载视频</a></p>
-      <p class="model-credit">3D Model: Grab3D "Grand Piano" (CC0 1.0) · 29,224 triangles · 2K textures</p>
+      <p>点击琴键观看击弦机工作原理：<strong>琴键 → 顶柱 → 联动器 → 顶杆 → 琴槌 → 琴弦</strong>。包含止音器、琴弦振动等完整机械链。</p>
+      <p>可调节动画速度（0.3x / 0.7x / 1x / 2x），拖拽旋转视角观察结构。</p>
+      <a href="piano-action.html" class="btn" target="_blank">打开交互演示 →</a>
+      <p class="model-credit">Components: Key, Capstan, Wippen, Jack, Hammer, Damper, String<br>
+      Formula: f(n) = 440 × 2<sup>((n−69)/12)</sup> Hz · A4 = 440 Hz</p>
     </div>
   </div>
 
   <div class="grid">
     <div class="card">
       <div class="card-header">
-        <span class="icon">🖱️</span>
-        <div><h2>交互式 3D 查看器</h2><span class="badge">WebGL</span></div>
+        <span class="icon">🎬</span>
+        <div><h2>自动巡游影片</h2><span class="badge">视频</span></div>
       </div>
       <div class="card-body">
-        <p>拖拽旋转视角 · 滚轮缩放 · 点击琴键试听频率</p>
-        <p>包含完整十二平均律公式与实时频率显示</p>
-        <a href="piano-live.html" class="btn">打开交互页面 →</a>
+        <p>三角钢琴外观 + 十二平均律公式展示</p>
+        <a href="piano-final.mp4" class="btn" target="_blank">观看视频</a>
       </div>
     </div>
-
     <div class="card">
       <div class="card-header">
         <span class="icon">📐</span>
@@ -69,11 +65,11 @@
         <p><strong>频率公式：</strong>f(n) = 440 × 2<sup>((n−69)/12)</sup> Hz</p>
         <p>A4 = MIDI 69 = 440 Hz<br>
         半音比 = 2<sup>1/12</sup> ≈ 1.05946</p>
-        <p>十二平均律将八度音程(2:1频率比)等分为12个半音，每个半音频率比为2的12次方根。这使得所有12个半音音程完全相等，是现代钢琴调律的基础。</p>
+        <p>十二平均律将八度音程(2:1频率比)等分为12个半音，每个半音频率比为2的12次方根。</p>
       </div>
     </div>
   </div>
 
-  <p style="margin-top: 30px; color: #aaa; font-size: 12px;">Powered by three.js + Grab3D CC0 Assets · Built with teardown</p>
+  <p style="margin-top: 24px; color: #aaa; font-size: 11px;">Powered by three.js · Built with teardown</p>
 </body>
 </html>

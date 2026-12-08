@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🎹 钢琴机械原理 · Piano Action</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { overflow: hidden; background: #0f0f1a; font-family: -apple-system, "Segoe UI", sans-serif; }
+  #overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+  #panel { position: absolute; top: 20px; left: 20px; background: rgba(15,15,30,0.92); backdrop-filter: blur(12px); padding: 16px 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); pointer-events: auto; max-width: 300px; }
+  #panel h2 { font-size: 17px; margin-bottom: 4px; color: #fff; letter-spacing: 0.5px; }
+  #panel .sub { font-size: 11px; color: #666; margin-bottom: 12px; }
+  .mech-step { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 12px; color: #bbb; }
+  .mech-step .arrow { color: #ffd54f; font-size: 14px; }
+  #note-display { position: absolute; top: 20px; right: 20px; background: rgba(15,15,30,0.92); backdrop-filter: blur(12px); padding: 14px 18px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); text-align: right; pointer-events: auto; }
+  #note-display .note { font-size: 26px; font-weight: 700; color: #fff; }
+  #note-display .freq { font-size: 13px; color: #ffd54f; margin-top: 4px; font-family: "SF Mono", monospace; }
+  #keys-panel { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); background: rgba(15,15,30,0.92); backdrop-filter: blur(12px); padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); pointer-events: auto; display: flex; gap: 2px; }
+  .key-btn { width: 38px; height: 72px; border: 1px solid #333; border-radius: 0 0 5px 5px; cursor: pointer; font-size: 10px; font-weight: 600; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 5px; transition: all 0.06s; user-select: none; }
+  .key-btn.white { background: linear-gradient(180deg, #fafafa, #d0d0d0); color: #555; }
+  .key-btn.black { background: linear-gradient(180deg, #2a2a2a, #0a0a0a); color: #aaa; height: 50px; margin: 0 -13px; z-index: 2; border-color: #000; }
+  .key-btn.active { transform: translateY(3px); }
+  .key-btn.white.active { background: linear-gradient(180deg, #bbdefb, #90caf9); }
+  .key-btn.black.active { background: linear-gradient(180deg, #1565c0, #0d47a1); color: #fff; }
+  #formula { position: absolute; bottom: 30px; left: 20px; background: rgba(15,15,30,0.92); backdrop-filter: blur(12px); padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); font-family: "SF Mono", monospace; font-size: 11px; color: #888; line-height: 1.6; }
+  #formula .hl { color: #ff6b6b; }
+  #speed { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); background: rgba(15,15,30,0.92); backdrop-filter: blur(12px); padding: 8px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08); font-size: 11px; color: #aaa; pointer-events: auto; display: flex; gap: 8px; align-items: center; }
+  #speed button { background: #222; color: #fff; border: 1px solid #444; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 11px; }
+  #speed button:hover { background: #333; }
+</style>
+</head>
+<body>
+<div id="overlay">
+  <div id="panel">
+    <h2>🎹 钢琴机械原理</h2>
+    <div class="sub">Grand Piano Action · 三角钢琴击弦机</div>
+    <div class="mech-step"><span>1. 琴键下压</span></div>
+    <div class="mech-step"><span class="arrow">↓</span> <span>2. 顶柱升起</span></div>
+    <div class="mech-step"><span class="arrow">↓</span> <span>3. 联动器旋转</span></div>
+    <div class="mech-step"><span class="arrow">↓</span> <span>4. 顶杆推琴槌</span></div>
+    <div class="mech-step"><span class="arrow">↓</span> <span>5. 琴槌击弦</span></div>
+    <div class="mech-step"><span class="arrow">↓</span> <span>6. 止音器抬起</span></div>
+  </div>
+  <div id="note-display">
+    <div class="note" id="note-name">C4</div>
+    <div class="freq" id="note-freq">261.63 Hz</div>
+  </div>
+  <div id="speed">
+    <span>动画速度:</span>
+    <button onclick="setSpeed(0.3)">0.3x</button>
+    <button onclick="setSpeed(0.7)">0.7x</button>
+    <button onclick="setSpeed(1)">1x</button>
+    <button onclick="setSpeed(2)">2x</button>
+  </div>
+  <div id="keys-panel"></div>
+  <div id="formula">
+    <span class="hl">f(n) = 440 × 2<sup>((n−69)/12)</sup></span> Hz<br>
+    A4 = MIDI 69 = 440 Hz<br>
+    半音比 2<sup>1/12</sup> ≈ 1.05946
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "/three-build/node_modules/three/build/three.module.js",
+    "three/addons/": "/three-build/node_modules/three/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0f0f1a);
+scene.fog = new THREE.Fog(0x0f0f1a, 5, 12);
+
+const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.05, 50);
+camera.position.set(4, 2.5, 6);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.45, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 2;
+controls.maxDistance = 10;
+controls.update();
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+const sun = new THREE.DirectionalLight(0xffffff, 1.3);
+sun.position.set(4, 7, 3);
+sun.castShadow = true;
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.3);
+fill.position.set(-3, 4, -2);
+scene.add(fill);
+
+const floorMat = new THREE.MeshStandardMaterial({ color: 0x1a1a2e, roughness: 0.9 });
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), floorMat);
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = -0.3;
+scene.add(floor);
+
+// ── Materials ──
+const matKey = new THREE.MeshStandardMaterial({ color: 0xf5f5f5, roughness: 0.35 });
+const matBlackKey = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.25, metalness: 0.1 });
+const matCapstan = new THREE.MeshStandardMaterial({ color: 0xffb74d, roughness: 0.25, metalness: 0.7 });
+const matWippen = new THREE.MeshStandardMaterial({ color: 0x66bb6a, roughness: 0.5 });
+const matJack = new THREE.MeshStandardMaterial({ color: 0x42a5f5, roughness: 0.25, metalness: 0.5 });
+const matHammer = new THREE.MeshStandardMaterial({ color: 0xef5350, roughness: 0.7 });
+const matDamper = new THREE.MeshStandardMaterial({ color: 0xffca28, roughness: 0.6 });
+const matString = new THREE.MeshStandardMaterial({ color: 0xeeeeee, roughness: 0.15, metalness: 0.95 });
+const matFrame = new THREE.MeshStandardMaterial({ color: 0x4e342e, roughness: 0.7 });
+
+// ── Piano Action Geometry ──
+const action = new THREE.Group();
+scene.add(action);
+
+// Rails
+function makeRail(w, h, d, x, y, z) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), matFrame);
+  m.position.set(x, y, z);
+  action.add(m);
+}
+makeRail(0.9, 0.035, 0.035, 0, 0.28, 0.22); // balance rail
+makeRail(0.85, 0.035, 0.035, 0, 0.24, -0.18); // back rail
+makeRail(0.8, 0.035, 0.035, 0, 0.14, 0.08); // wippen rail
+makeRail(0.7, 0.035, 0.035, 0, 0.38, -0.05); // hammer rail
+makeRail(0.6, 0.035, 0.035, 0, 0.36, 0.2); // damper rail
+
+// Key (pivots on balance rail)
+const keyPivot = new THREE.Group();
+keyPivot.position.set(0, 0.3, 0.22);
+action.add(keyPivot);
+
+const keyGeo = new THREE.BoxGeometry(0.035, 0.018, 0.55);
+const keyMesh = new THREE.Mesh(keyGeo, matKey);
+keyMesh.position.set(0, 0, -0.24);
+keyPivot.add(keyMesh);
+
+// Front key cap (rounded)
+const capGeo = new THREE.BoxGeometry(0.04, 0.01, 0.08);
+const cap = new THREE.Mesh(capGeo, matBlackKey);
+cap.position.set(0, 0.005, -0.5);
+keyPivot.add(cap);
+
+// Capstan screw (on back of key)
+const capstanGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.05, 8);
+const capstan = new THREE.Mesh(capstanGeo, matCapstan);
+capstan.position.set(0, 0.015, 0.28);
+keyPivot.add(capstan);
+
+// Wippen (rocks on wippen rail)
+const wippenPivot = new THREE.Group();
+wippenPivot.position.set(0.02, 0.16, 0.08);
+action.add(wippenPivot);
+
+const wippenGeo = new THREE.BoxGeometry(0.05, 0.025, 0.22);
+const wippen = new THREE.Mesh(wippenGeo, matWippen);
+wippen.position.set(0, 0, 0.02);
+wippenPivot.add(wippen);
+
+// Jack (on wippen, pushes hammer butt)
+const jackPivot = new THREE.Group();
+jackPivot.position.set(0.04, 0.02, 0.06);
+wippenPivot.add(jackPivot);
+
+const jackGeo = new THREE.BoxGeometry(0.008, 0.04, 0.03);
+const jack = new THREE.Mesh(jackGeo, matJack);
+jack.position.set(0, 0.02, 0);
+jackPivot.add(jack);
+
+// Hammer (pivots on hammer rail)
+const hammerPivot = new THREE.Group();
+hammerPivot.position.set(-0.04, 0.4, -0.06);
+action.add(hammerPivot);
+
+const shankGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.18, 8);
+const shank = new THREE.Mesh(shankGeo, matFrame);
+shank.rotation.x = Math.PI / 2;
+shank.position.set(0, 0.08, 0);
+hammerPivot.add(shank);
+
+const headGeo = new THREE.SphereGeometry(0.022, 12, 6);
+const head = new THREE.Mesh(headGeo, matHammer);
+head.position.set(0, 0.18, 0);
+head.scale.set(1, 0.5, 0.7);
+hammerPivot.add(head);
+
+// Damper (on damper rail wire)
+const damperPivot = new THREE.Group();
+damperPivot.position.set(-0.04, 0.38, 0.22);
+action.add(damperPivot);
+
+const damperWireGeo = new THREE.CylinderGeometry(0.002, 0.002, 0.2, 6);
+const damperWire = new THREE.Mesh(damperWireGeo, matFrame);
+damperWire.position.set(0, -0.04, 0);
+damperPivot.add(damperWire);
+
+const damperHeadGeo = new THREE.BoxGeometry(0.025, 0.015, 0.015);
+const damperHead = new THREE.Mesh(damperHeadGeo, matDamper);
+damperHead.position.set(0, -0.14, 0);
+damperPivot.add(damperHead);
+
+// Strings
+const stringGroup = new THREE.Group();
+action.add(stringGroup);
+for (let i = -1; i <= 1; i++) {
+  const s = new THREE.Mesh(new THREE.CylinderGeometry(0.0015, 0.0015, 0.35, 6), matString);
+  s.position.set(0, 0.85, i * 0.025);
+  stringGroup.add(s);
+}
+
+// Soundboard
+const boardGeo = new THREE.BoxGeometry(0.55, 0.015, 0.25);
+const boardMat = new THREE.MeshStandardMaterial({ color: 0x6d4c41, roughness: 0.6 });
+const board = new THREE.Mesh(boardGeo, boardMat);
+board.position.set(0, 0.82, 0);
+action.add(board);
+
+// ── Labels ──
+function addLabel(text, pos, color = '#fff') {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = color;
+  ctx.font = 'bold 28px system-ui';
+  ctx.textAlign = 'center';
+  ctx.fillText(text, 128, 40);
+  const tex = new THREE.CanvasTexture(c);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+  sp.position.copy(pos);
+  sp.scale.set(0.4, 0.1, 1);
+  scene.add(sp);
+}
+
+addLabel('琴键 Key', new THREE.Vector3(0.15, 0.32, 0.45), '#8d6e63');
+addLabel('顶柱 Capstan', new THREE.Vector3(0.15, 0.36, 0.38), '#ffb74d');
+addLabel('联动器 Wippen', new THREE.Vector3(0.25, 0.2, 0.32), '#66bb6a');
+addLabel('顶杆 Jack', new THREE.Vector3(0.3, 0.22, 0.18), '#42a5f5');
+addLabel('琴槌 Hammer', new THREE.Vector3(-0.18, 0.62, -0.22), '#ef5350');
+addLabel('止音器 Damper', new THREE.Vector3(-0.18, 0.52, 0.38), '#ffca28');
+addLabel('琴弦 String', new THREE.Vector3(0.05, 1.05, 0.12), '#eeeeee');
+
+// ── Interaction ──
+const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const BLACK = new Set([1, 3, 6, 8, 10]);
+function freq(n) { return 440 * Math.pow(2, (n - 69) / 12); }
+function name(n) { return NOTE_NAMES[n % 12] + Math.floor(n / 12 - 1); }
+
+const keysEl = document.getElementById('keys-panel');
+const keyBtns = [];
+for (let i = 0; i < 12; i++) {
+  const midi = 60 + i;
+  const btn = document.createElement('div');
+  btn.className = 'key-btn ' + (BLACK.has(i) ? 'black' : 'white');
+  btn.textContent = name(midi);
+  btn.onmousedown = () => {
+    document.getElementById('note-name').textContent = name(midi);
+    document.getElementById('note-freq').textContent = freq(midi).toFixed(2) + ' Hz';
+    startAnim();
+  };
+  keysEl.appendChild(btn);
+  keyBtns.push(btn);
+}
+
+// ── Animation ──
+let animating = false;
+let animT = 0;
+let speed = 1;
+const DURATION = 2.0; // seconds
+
+window.setSpeed = function(s) { speed = s; };
+
+function startAnim() { animating = true; animT = 0; }
+
+function updateAction(t) {
+  // t: 0->1 press, 1->2 release
+  let progress;
+  if (t <= 1) progress = t;
+  else progress = 2 - t;
+  progress = Math.max(0, Math.min(1, progress));
+  
+  const ease = progress < 0.5 
+    ? 2 * progress * progress 
+    : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+  
+  // Key rotation
+  keyPivot.rotation.x = -ease * 0.1;
+  
+  // Wippen follows capstan
+  wippenPivot.rotation.x = -ease * 0.15;
+  
+  // Jack pushes hammer (let-off at ~70% progress)
+  const jackLift = Math.min(ease * 1.4, 1);
+  jackPivot.position.y = 0.02 + jackLift * 0.1;
+  jackPivot.rotation.x = -ease * 0.3;
+  
+  // Hammer strikes
+  const hammerAngle = -ease * 0.5;
+  hammerPivot.rotation.x = hammerAngle;
+  
+  // Damper lifts
+  const damperLift = Math.min(ease * 1.2, 1);
+  damperPivot.position.y = 0.38 + damperLift * 0.1;
+  
+  // String vibration (when hammer is near strike point)
+  const striking = ease > 0.7 && ease < 0.95;
+  if (striking) {
+    const vib = Math.sin(Date.now() * 0.08) * 0.004;
+    stringGroup.children.forEach(s => { s.scale.y = 1 + vib; s.position.y = 0.85 + vib * 0.5; });
+  } else if (ease >= 0.95) {
+    const decay = Math.exp(-(ease - 0.95) * 40);
+    const vib = Math.sin(Date.now() * 0.08) * 0.004 * decay;
+    stringGroup.children.forEach(s => { s.scale.y = 1 + vib; s.position.y = 0.85 + vib * 0.5; });
+  } else {
+    stringGroup.children.forEach(s => { s.scale.y = 1; s.position.y = 0.85; });
+  }
+}
+
+// ── Camera ──
+let camT = 0;
+const camPath = [
+  { p: [4, 2.5, 6], t: [0, 0.45, 0] },
+  { p: [-3, 1.8, 3.5], t: [0, 0.35, 0] },
+  { p: [0.5, 1, 1.8], t: [0, 0.25, 0] },
+  { p: [3, 2, 3.5], t: [0, 0.35, 0] },
+];
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+function animate() {
+  requestAnimationFrame(animate);
+  
+  if (animating) {
+    animT += 0.016 * speed;
+    if (animT > DURATION) {
+      animating = false;
+      updateAction(0);
+    } else {
+      updateAction(animT / DURATION * 2);
+    }
+  }
+  
+  camT += 0.004;
+  const ct = camT % 1;
+  const seg = Math.floor(camT) % camPath.length;
+  const nxt = (seg + 1) % camPath.length;
+  const s = ct * ct * (3 - 2 * ct);
+  const a = camPath[seg], b = camPath[nxt];
+  camera.position.set(lerp(a.p[0],b.p[0],s), lerp(a.p[1],b.p[1],s), lerp(a.p[2],b.p[2],s));
+  controls.target.set(lerp(a.t[0],b.t[0],s), lerp(a.t[1],b.t[1],s), lerp(a.t[2],b.t[2],s));
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>
